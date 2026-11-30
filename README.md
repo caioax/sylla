@@ -28,6 +28,12 @@ pipx install sylla-lyrics        # or: uv tool install sylla-lyrics
 The package is called `sylla-lyrics` on PyPI; the command is `sylla`. Then play something
 and run `sylla` in a big terminal window (full screen looks best).
 
+To update to a new version:
+
+```sh
+pipx upgrade sylla-lyrics        # or: uv tool upgrade sylla-lyrics
+```
+
 Running from source, without installing:
 
 ```sh
