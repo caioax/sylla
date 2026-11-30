@@ -17,7 +17,7 @@ Lyrics of whatever is playing, **word by word**, in **giant pixel letters** in y
 
 ## Demo
 
-<!-- Upload the demo video here with the GitHub web editor (drag the .mp4 in). -->
+https://github.com/user-attachments/assets/201ecd00-3f01-4b40-b7c6-11caa1f3203d
 
 ## Requirements
 
