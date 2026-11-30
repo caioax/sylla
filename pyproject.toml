@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sylla"
+dynamic = ["version"]
+description = "Lyrics of whatever is playing, word by word, in giant pixel letters in your terminal"
+readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["lyrics", "karaoke", "terminal", "mpris", "playerctl", "lrc"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio",
+]
+
+[project.scripts]
+sylla = "sylla.cli:main"
+
+[tool.hatch.version]
+path = "src/sylla/__init__.py"
