@@ -1,14 +1,23 @@
+<!-- Images and videos live on the orphan `media` branch (readme/), so cloning
+     main stays light. The demo video is a GitHub upload (user-attachments). -->
+
 # sylla
 
 Lyrics of whatever is playing, **word by word**, in **giant pixel letters** in your terminal.
 
-<!-- GIF goes here -->
+<p align="center">
+  <img src="https://raw.githubusercontent.com/caioax/sylla/media/readme/sylla.webp" alt="sylla showing the lyrics of a song word by word in a terminal" width="900">
+</p>
 
 - Works with any player that speaks MPRIS (Spotify, Firefox/YouTube, mpv, VLC, ...) through `playerctl`.
 - Real per-word timing when the song has it, otherwise the words are spread over each line by syllables.
 - Keeps its own clock, so browsers that report the position late don't make the lyrics stutter.
 - Accents included (CORAÇÃO, ¿QUÉ?, PINGÜINO), colors you can set, and your own `.lrc` files.
 - No dependencies besides Python and `playerctl`.
+
+## Demo
+
+<!-- Upload the demo video here with the GitHub web editor (drag the .mp4 in). -->
 
 ## Requirements
 
