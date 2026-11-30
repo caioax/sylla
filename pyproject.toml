@@ -10,6 +10,7 @@ readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
+authors = [{ name = "caioax" }]
 dependencies = []
 keywords = ["lyrics", "karaoke", "terminal", "mpris", "playerctl", "lrc"]
 classifiers = [
@@ -19,8 +20,17 @@ classifiers = [
     "Topic :: Multimedia :: Sound/Audio",
 ]
 
+[project.urls]
+Homepage = "https://github.com/caioax/sylla"
+Issues = "https://github.com/caioax/sylla/issues"
+Changelog = "https://github.com/caioax/sylla/blob/main/CHANGELOG.md"
+Funding = "https://ko-fi.com/caioax"
+
 [project.scripts]
 sylla = "sylla.cli:main"
 
 [tool.hatch.version]
 path = "src/sylla/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE", "CHANGELOG.md"]

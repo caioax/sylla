@@ -2,8 +2,6 @@
 
 Lyrics of whatever is playing, **word by word**, in **giant pixel letters** in your terminal.
 
-> Work in progress: the first release (v0.1.0) is being prepared.
-
 <!-- GIF goes here -->
 
 - Works with any player that speaks MPRIS (Spotify, Firefox/YouTube, mpv, VLC, ...) through `playerctl`.
@@ -19,9 +17,18 @@ Lyrics of whatever is playing, **word by word**, in **giant pixel letters** in y
 - [`playerctl`](https://github.com/altdesktop/playerctl)
 - Internet access to fetch lyrics (not needed for songs with a local `.lrc`)
 
-## Running from source
+## Install
 
 ```sh
+pipx install sylla        # or: uv tool install sylla
+```
+
+Then play something and run `sylla` in a big terminal window (full screen looks best).
+
+Running from source, without installing:
+
+```sh
+git clone https://github.com/caioax/sylla && cd sylla
 PYTHONPATH=src python3 -m sylla
 ```
 
@@ -72,6 +79,10 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 
 Tests use only the standard library (`unittest`), like the rest of the project.
 
+## Support
+
+If sylla is useful to you, you can support it on [GitHub Sponsors](https://github.com/sponsors/caioax) or [Ko-fi](https://ko-fi.com/caioax).
+
 ## License
 
-[GPL-3.0-only](LICENSE)
+[GPL-3.0-only](https://github.com/caioax/sylla/blob/main/LICENSE)
