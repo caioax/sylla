@@ -20,10 +20,11 @@ Lyrics of whatever is playing, **word by word**, in **giant pixel letters** in y
 ## Install
 
 ```sh
-pipx install sylla        # or: uv tool install sylla
+pipx install sylla-lyrics        # or: uv tool install sylla-lyrics
 ```
 
-Then play something and run `sylla` in a big terminal window (full screen looks best).
+The package is called `sylla-lyrics` on PyPI; the command is `sylla`. Then play something
+and run `sylla` in a big terminal window (full screen looks best).
 
 Running from source, without installing:
 

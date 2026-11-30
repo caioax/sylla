@@ -11,20 +11,21 @@ url="https://github.com/caioax/sylla"
 license=('GPL-3.0-only')
 depends=('python' 'playerctl')
 makedepends=('python-build' 'python-installer' 'python-hatchling')
-source=("https://files.pythonhosted.org/packages/source/s/sylla/sylla-$pkgver.tar.gz")
+_pypiname=sylla_lyrics  # the PyPI project is sylla-lyrics
+source=("https://files.pythonhosted.org/packages/source/s/sylla-lyrics/$_pypiname-$pkgver.tar.gz")
 sha256sums=('SKIP')  # replace with the real sum once the sdist is on PyPI
 
 build() {
-    cd "sylla-$pkgver"
+    cd "$_pypiname-$pkgver"
     python -m build --wheel --no-isolation
 }
 
 check() {
-    cd "sylla-$pkgver"
+    cd "$_pypiname-$pkgver"
     PYTHONPATH=src python -m unittest discover -s tests
 }
 
 package() {
-    cd "sylla-$pkgver"
+    cd "$_pypiname-$pkgver"
     python -m installer --destdir="$pkgdir" dist/*.whl
 }
