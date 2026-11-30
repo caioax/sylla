@@ -25,6 +25,10 @@ https://github.com/user-attachments/assets/201ecd00-3f01-4b40-b7c6-11caa1f3203d
 pipx install sylla-lyrics        # or: uv tool install sylla-lyrics
 ```
 
+No `pipx`? Install it from your distro: `sudo pacman -S python-pipx` (Arch),
+`sudo apt install pipx` (Debian/Ubuntu) or `sudo dnf install pipx` (Fedora). Plain
+`pip install` is refused by most distros ("externally-managed-environment").
+
 The package is called `sylla-lyrics` on PyPI; the command is `sylla`. Then play something
 and run `sylla` in a big terminal window (full screen looks best).
 
