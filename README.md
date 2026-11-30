@@ -9,6 +9,7 @@ Lyrics of whatever is playing, **word by word**, in **giant pixel letters** in y
 - Works with any player that speaks MPRIS (Spotify, Firefox/YouTube, mpv, VLC, ...) through `playerctl`.
 - Real per-word timing when the song has it, otherwise the words are spread over each line by syllables.
 - Keeps its own clock, so browsers that report the position late don't make the lyrics stutter.
+- Accents included (CORAÇÃO, ¿QUÉ?, PINGÜINO), colors you can set, and your own `.lrc` files.
 - No dependencies besides Python and `playerctl`.
 
 ## Requirements
@@ -16,7 +17,7 @@ Lyrics of whatever is playing, **word by word**, in **giant pixel letters** in y
 - Linux (MPRIS)
 - Python 3.11+
 - [`playerctl`](https://github.com/altdesktop/playerctl)
-- Internet access to fetch lyrics
+- Internet access to fetch lyrics (not needed for songs with a local `.lrc`)
 
 ## Running from source
 
@@ -29,8 +30,33 @@ Options: `--player firefox`, `--offset 0.3`, `--no-line`, `--size 1-12`, `--debu
 
 Keys: `+`/`-` or the arrows shift the lyrics live, `0` resets the shift, `q` quits.
 
+## Configuration
+
+Optional, at `$XDG_CONFIG_HOME/sylla/config.toml` (usually `~/.config/sylla/config.toml`), or
+another file with `--config`. Command line options win over the file. Every key is optional:
+
+```toml
+player = "spotify"   # follow only players whose name starts with this
+offset = 0.0         # seconds to shift the lyrics (positive = earlier)
+line = true          # show the whole line under the big word
+letters = 14         # letter size: a word with this many letters fits
+size = 0             # 1-12 forces a fixed letter size, 0 = automatic
+wide = 1.5           # letter shape: higher = wider, lower = taller
+
+[colors]             # "default", a terminal color name, 0-255 or "#rrggbb"
+word = "blue"        # the big word
+current = "magenta"  # the current word in the line under it
+line = "default"     # the rest of that line (always dimmed)
+status = "default"   # the status line at the bottom (always dimmed)
+```
+
+Color names (`black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, and
+`bright-` versions of each) use your terminal's palette, so they follow its theme.
+
 ## Where the lyrics come from
 
+0. **A `.lrc` file next to the audio file** (`song.mp3` → `song.lrc`), for players that report
+   local files (mpv with mpv-mpris, VLC, Rhythmbox, ...). It is read fresh every time.
 1. **NetEase Cloud Music**: per-word timing for many songs. This is an unofficial API: it may
    change, break or be blocked in some regions; when it fails, sylla quietly moves on to the next source.
 2. **[LRCLIB](https://lrclib.net)**: per-line timing.

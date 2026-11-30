@@ -87,10 +87,17 @@ class FetchTest(unittest.TestCase):
             self.assertEqual(lyrics.cache_dir(), os.path.expanduser("~/.cache/sylla"))
 
     def test_found_lyrics_are_cached(self):
-        with mock.patch.object(lyrics, "search", return_value=LRC) as s:
+        online = []
+
+        def search(query, providers=lyrics.PROVIDERS):
+            if providers is lyrics.PROVIDERS:
+                online.append(query)
+                return LRC
+            return None
+        with mock.patch.object(lyrics, "search", search):
             self.assertEqual(lyrics.fetch_lyrics("A", "S", 100), LRC)
             self.assertEqual(lyrics.fetch_lyrics("A", "S", 100), LRC)
-        self.assertEqual(s.call_count, 1)  # the second time came from the cache
+        self.assertEqual(len(online), 1)  # the second time came from the cache
         self.assertTrue(os.path.exists(lyrics.cache_path("A", "S")))
 
     def test_not_found_is_not_cached(self):
@@ -115,7 +122,7 @@ class LoaderTest(unittest.TestCase):
         self.fail("loader never finished")
 
     def test_found(self):
-        loader = lyrics.LyricsLoader(fetch=lambda a, t, length: LRC)
+        loader = lyrics.LyricsLoader(fetch=lambda a, t, length, url: LRC)
         self.assertEqual(loader.get(("A", "S"), 100), ("loading", None))
         state, words = self.wait(loader, ("A", "S"))
         self.assertEqual(state, "ok")
@@ -123,7 +130,7 @@ class LoaderTest(unittest.TestCase):
 
     def test_missing_is_retried_later(self):
         calls = []
-        loader = lyrics.LyricsLoader(fetch=lambda a, t, length: calls.append(1))
+        loader = lyrics.LyricsLoader(fetch=lambda a, t, length, url: calls.append(1))
         self.assertEqual(self.wait(loader, ("A", "S"))[0], "missing")
         self.assertEqual(loader.get(("A", "S"), 100)[0], "missing")
         self.assertEqual(len(calls), 1)
@@ -132,14 +139,14 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual(loader.get(("A", "S"), 100)[0], "loading")
 
     def test_offline_is_its_own_state(self):
-        def fetch(a, t, length):
+        def fetch(a, t, length, url):
             raise Offline("no network")
         loader = lyrics.LyricsLoader(fetch=fetch)
         self.assertEqual(self.wait(loader, ("A", "S"))[0], "offline")
         self.assertLess(loader.RETRY_AFTER["offline"], loader.RETRY_AFTER["missing"])
 
     def test_a_crash_does_not_leave_it_loading(self):
-        loader = lyrics.LyricsLoader(fetch=lambda a, t, length: 1 / 0)
+        loader = lyrics.LyricsLoader(fetch=lambda a, t, length, url: 1 / 0)
         self.assertEqual(self.wait(loader, ("A", "S"))[0], "missing")
 
 

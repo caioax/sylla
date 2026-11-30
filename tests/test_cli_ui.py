@@ -1,4 +1,5 @@
 import io
+import os
 import types
 import unittest
 from unittest import mock
@@ -13,7 +14,7 @@ class FakeLoader:
     def __init__(self, state="ok", words=WORDS):
         self.state, self.words, self.asked = state, words, []
 
-    def get(self, song, length):
+    def get(self, song, length, url=""):
         self.asked.append(song)
         return self.state, self.words if self.state == "ok" else None
 
@@ -96,7 +97,8 @@ class KeysTest(unittest.TestCase):
 class MainTest(unittest.TestCase):
     def run_main(self, argv, which="/usr/bin/playerctl", players=()):
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch("sylla.cli.shutil.which", return_value=which), \
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": "/nonexistent"}), \
+             mock.patch("sylla.cli.shutil.which", return_value=which), \
              mock.patch("sylla.cli.list_players", return_value=list(players)), \
              mock.patch("sylla.cli.Follower", side_effect=AssertionError("loop started")), \
              mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
@@ -122,7 +124,7 @@ class MainTest(unittest.TestCase):
         self.assertIn("no players found", self.run_main(["--list-players"])[1])
 
 
-ARGS = types.SimpleNamespace(no_line=False, wide=1.5, letters=14, size=None)
+ARGS = types.SimpleNamespace(line=True, wide=1.5, letters=14, size=None)
 
 
 class UiTest(unittest.TestCase):

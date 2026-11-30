@@ -13,14 +13,14 @@ def p(instance, status="Playing"):
 
 class PlayerTest(unittest.TestCase):
     def test_parse_players(self):
-        out = (f"firefox.instance1{S}Playing{S}A{S}T{S}180000000{S}5000000\n"
+        out = (f"firefox.instance1{S}Playing{S}A{S}T{S}180000000{S}5000000{S}https://x\n"
                "garbage\n"
-               f"spotify{S}Paused{S}B{S}U{S}{S}\n")
+               f"mpv{S}Paused{S}B{S}U{S}{S}{S}file:///m/u.mp3\n")
         self.assertEqual(player.parse_players(out), [
             {"instance": "firefox.instance1", "status": "Playing", "artist": "A",
-             "title": "T", "length": 180.0, "position": 5.0},
-            {"instance": "spotify", "status": "Paused", "artist": "B",
-             "title": "U", "length": 0.0, "position": None},
+             "title": "T", "length": 180.0, "position": 5.0, "url": "https://x"},
+            {"instance": "mpv", "status": "Paused", "artist": "B",
+             "title": "U", "length": 0.0, "position": None, "url": "file:///m/u.mp3"},
         ])
 
     def test_missing_playerctl_gives_no_players(self):

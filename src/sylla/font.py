@@ -46,14 +46,50 @@ FONT = {
     "-": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
     " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."],
 }
-GLYPH_H = 7
+FONT["¡"] = FONT["!"][::-1]
+FONT["¿"] = [r[::-1] for r in FONT["?"][::-1]]
+
+BODY_H = 7  # rows of a plain letter
 GLYPH_W = 5
 GAP = 1  # empty columns between letters
+ABOVE = 3  # rows above the body: 2 for an accent + 1 empty
+BELOW = 2  # rows below the body, for the cedilla
+GLYPH_H = ABOVE + BODY_H + BELOW  # every glyph has this height, so words never jump
+
+MARKS = {  # combining mark -> its 2 rows above the letter
+    "\u0301": ["...#.", "..#.."],  # acute
+    "\u0300": [".#...", "..#.."],  # grave
+    "\u0302": ["..#..", ".#.#."],  # circumflex
+    "\u0303": [".##.#", "#..#."],  # tilde
+    "\u0308": [".....", ".#.#."],  # diaeresis
+}
+CEDILLA = ["..#..", ".##.."]
+EMPTY = ["....."]
+
+
+def glyph(c):
+    """The GLYPH_H rows of `c`, or None when the font can't draw it."""
+    if c in FONT:
+        return EMPTY * ABOVE + FONT[c] + EMPTY * BELOW
+    base, *marks = unicodedata.normalize("NFD", c)
+    if base not in FONT or len(marks) != 1:
+        return None
+    if marks[0] in MARKS:
+        return MARKS[marks[0]] + EMPTY + FONT[base] + EMPTY * BELOW
+    if marks[0] == "\u0327":  # cedilla
+        return EMPTY * ABOVE + FONT[base] + CEDILLA
+    return None
 
 
 def normalize(word):
-    """Upper-case and strip accents (ç -> C, ã -> A) so the font covers it."""
-    word = unicodedata.normalize("NFKD", word)
-    word = "".join(c for c in word if not unicodedata.combining(c))
-    word = word.upper().replace("’", "'").replace("‘", "'")
-    return "".join(c if c in FONT else "" for c in word)
+    """Upper case, keeping the accents the font can draw (Ç, Ã, É...) and
+    dropping the others to their base letter; characters with no glyph at all
+    are removed."""
+    word = unicodedata.normalize("NFC", word.upper().replace("’", "'").replace("‘", "'"))
+    out = []
+    for c in word:
+        if glyph(c) is None:  # an accent we can't draw: keep just the letter
+            c = "".join(x for x in unicodedata.normalize("NFD", c)
+                        if not unicodedata.combining(x))
+        out.append("".join(x for x in c if glyph(x) is not None))
+    return "".join(out)

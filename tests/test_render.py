@@ -1,23 +1,37 @@
 import unittest
 
-from sylla.font import FONT, GLYPH_H, GLYPH_W, normalize
+from sylla.font import ABOVE, BODY_H, FONT, GLYPH_H, GLYPH_W, glyph, normalize
 from sylla.render import (art_height, letters_per_line, make_sizes, pick_size,
-                          render_big, render_with, word_width)
+                          render_big, render_with, rows_needed, word_width)
 
 
 class FontTest(unittest.TestCase):
     def test_every_glyph_is_5x7(self):
         for ch, rows in FONT.items():
-            self.assertEqual(len(rows), GLYPH_H, ch)
+            self.assertEqual(len(rows), BODY_H, ch)
             for row in rows:
                 self.assertEqual(len(row), GLYPH_W, ch)
                 self.assertLessEqual(set(row), {".", "#"}, ch)
 
-    def test_normalize_strips_accents_and_unknown_characters(self):
-        self.assertEqual(normalize("coração"), "CORACAO")
+    def test_normalize_keeps_drawable_accents(self):
+        self.assertEqual(normalize("coração"), "CORAÇÃO")
+        self.assertEqual(normalize("¿qué? über ñandú"), "¿QUÉ? ÜBER ÑANDÚ")
+        self.assertEqual(normalize("cafe\u0301"), "CAFÉ")  # decomposed input
+        self.assertEqual(normalize("Ångström"), "ANGSTRÖM")  # no ring: plain A
         self.assertEqual(normalize("don’t"), "DON'T")
         self.assertEqual(normalize("日本"), "")
         self.assertEqual(normalize("a+b"), "AB")
+
+    def test_glyphs_have_the_same_height(self):
+        for c in "AÃÁÀÂÄÇÑÉ¿¡?":
+            g = glyph(c)
+            self.assertEqual(len(g), GLYPH_H, c)
+        self.assertEqual(glyph("Ã")[ABOVE:ABOVE + BODY_H], FONT["A"])
+        self.assertNotIn("#", "".join(glyph("A")[:ABOVE]))
+        self.assertIn("#", "".join(glyph("Ã")[:ABOVE]))
+        self.assertIn("#", "".join(glyph("Ç")[-2:]))
+        self.assertIsNone(glyph("Å"))
+        self.assertIsNone(glyph("+"))
 
 
 class SizesTest(unittest.TestCase):
@@ -51,8 +65,19 @@ class RenderTest(unittest.TestCase):
         # qx=2, qy=2: one font pixel = one terminal cell
         art = render_with("I", 2, 2, 80, 24)
         self.assertEqual(len(art), GLYPH_H)
-        self.assertEqual(art[0], " ███")
-        self.assertEqual(art[1], "  █")
+        self.assertEqual(art[:ABOVE], [""] * ABOVE)  # room for accents
+        self.assertEqual(art[ABOVE], " ███")
+        self.assertEqual(art[ABOVE + 1], "  █")
+
+    def test_single_line_keeps_full_height_wrapped_words_trim(self):
+        self.assertEqual(len(render_with("A", 2, 2, 80, 24)), GLYPH_H)
+        self.assertEqual(len(render_with("Ã", 2, 2, 80, 24)), GLYPH_H)
+        self.assertEqual(rows_needed("AB"), range(ABOVE, GLYPH_H - 2))
+        self.assertEqual(rows_needed("Ç"), range(ABOVE, GLYPH_H))
+        self.assertEqual(rows_needed("CORAÇÃO"), range(0, GLYPH_H))
+        cols = 2 + 6 * 2  # two letters per line at qx=2
+        art = render_with("ABCD", 2, 2, cols, 100)
+        self.assertEqual(len(art), 2 * BODY_H + 1)
 
     def test_output_fits_the_window(self):
         sizes = make_sizes(1.5)
@@ -60,8 +85,9 @@ class RenderTest(unittest.TestCase):
             size = pick_size(sizes, cols, rows, 14)
             for word in ["hi", "coração", "supercalifragilistic", "x" * 50]:
                 art = render_big(word, size, sizes, cols, rows)
-                if art is None:  # too long even at the smallest size: plain text
-                    self.assertGreater(len(word), 10, (word, cols, rows))
+                if art is None:  # must wrap even at the smallest size and still
+                    # doesn't fit: the screen falls back to plain text
+                    self.assertGreater(len(normalize(word)), letters_per_line(cols, sizes[-1][0]))
                     continue
                 self.assertLessEqual(len(art), rows)
                 self.assertLessEqual(max(len(l) for l in art), cols)

@@ -7,9 +7,12 @@ import time
 
 from .lrc import build_words, parse_lrc
 from .net import Offline
-from .providers import Query, lrclib, netease
+from .providers import Query, local, lrclib, netease
 
-PROVIDERS = (netease, lrclib)  # per-word timing first, per-line as the fallback
+# a .lrc next to the audio file wins and is never cached (the user may edit it)
+LOCAL = (local,)
+# online: per-word timing first, per-line as the fallback
+PROVIDERS = (netease, lrclib)
 
 JUNK = re.compile(r"\s*[\(\[][^\)\]]*(official|video|audio|lyric|letra|visualizer|"
                   r"clipe|remaster|hd|4k|mv|live|ao vivo)[^\)\]]*[\)\]]", re.I)
@@ -33,7 +36,7 @@ def clean_artist(a):
     return re.sub(r"\s*-\s*Topic$|VEVO$|\s*Official$", "", a, flags=re.I).strip()
 
 
-def make_query(artist, title, length):
+def make_query(artist, title, length, url=""):
     """What the providers search with, including (artist, track) guesses."""
     a, t = clean_artist(artist), clean_title(title)
     pairs = []
@@ -42,7 +45,7 @@ def make_query(artist, title, length):
         pairs.append((parts[0], parts[1]))
     if a:
         pairs.append((a, t))
-    return Query(artist, title, length or 0.0, a, t, tuple(pairs))
+    return Query(artist, title, length or 0.0, a, t, tuple(pairs), url or "")
 
 
 def search(query, providers=PROVIDERS):
@@ -69,9 +72,14 @@ def cache_path(artist, title):
     return os.path.join(cache_dir(), key + ".lrc")
 
 
-def fetch_lyrics(artist, title, length):
+def fetch_lyrics(artist, title, length, url=""):
     """LRC text for the song (per-word timing when possible), or None.
     Raises Offline when no lyrics server could be reached."""
+    query = make_query(artist, title, length, url)
+    lrc = search(query, LOCAL)
+    if lrc:
+        return lrc
+
     path = cache_path(artist, title)
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
@@ -79,7 +87,7 @@ def fetch_lyrics(artist, title, length):
         if text:
             return text
 
-    lrc = search(make_query(artist, title, length))
+    lrc = search(query)
     if lrc:
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -102,7 +110,7 @@ class LyricsLoader:
         self.failed = {}   # song -> (time, "missing" or "offline")
         self.pending = set()
 
-    def get(self, song, length):
+    def get(self, song, length, url=""):
         """Returns ("ok", words) / ("loading", None) / ("missing", None) /
         ("offline", None)."""
         if self.results.get(song):
@@ -114,13 +122,13 @@ class LyricsLoader:
             if time.monotonic() - when < self.RETRY_AFTER[why]:
                 return why, None
         self.pending.add(song)
-        threading.Thread(target=self._work, args=(song, length), daemon=True).start()
+        threading.Thread(target=self._work, args=(song, length, url), daemon=True).start()
         return "loading", None
 
-    def _work(self, song, length):
+    def _work(self, song, length, url):
         words, why = [], "missing"
         try:
-            lrc = self.fetch(song[0], song[1], length)
+            lrc = self.fetch(song[0], song[1], length, url)
             words = build_words(parse_lrc(lrc)) if lrc else []
         except Offline:
             why = "offline"

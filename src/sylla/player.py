@@ -3,7 +3,7 @@ import subprocess
 
 SEP = "\x1f"
 FMT = SEP.join(["{{playerInstance}}", "{{status}}", "{{artist}}", "{{title}}",
-                "{{mpris:length}}", "{{position}}"])
+                "{{mpris:length}}", "{{position}}", "{{xesam:url}}"])
 
 
 def to_sec(v):
@@ -17,12 +17,12 @@ def parse_players(out):
     players = []
     for line in out.splitlines():
         parts = line.split(SEP)
-        if len(parts) != 6:
+        if len(parts) != 7:
             continue
-        inst, status, artist, title, length, pos = parts
+        inst, status, artist, title, length, pos, url = parts
         players.append({"instance": inst, "status": status, "artist": artist,
                         "title": title, "length": to_sec(length) or 0.0,
-                        "position": to_sec(pos)})
+                        "position": to_sec(pos), "url": url})
     return players
 
 

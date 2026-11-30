@@ -1,7 +1,11 @@
+import os
+import tempfile
 import unittest
+import urllib.parse
 from unittest import mock
 
-from sylla.providers import lrclib, netease
+from sylla import lyrics
+from sylla.providers import local, lrclib, netease
 
 
 class YrcTest(unittest.TestCase):
@@ -64,6 +68,46 @@ class LrclibTest(unittest.TestCase):
         with mock.patch.object(lrclib, "search", side_effect=lambda p: answers[p["q"]]) as s:
             self.assertEqual(lrclib.lyrics([{"q": "x"}, {"q": "y"}, {"q": "z"}], 100), "a")
         self.assertEqual(s.call_count, 2)
+
+
+class LocalTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = os.path.join(tmp.name, "Música boa")
+        os.mkdir(self.dir)
+        self.audio = os.path.join(self.dir, "01 canção.mp3")
+        self.url = "file://" + urllib.parse.quote(self.audio)
+
+    def query(self, url):
+        return lyrics.make_query("A", "S", 100, url)
+
+    def write(self, name, text):
+        with open(os.path.join(self.dir, name), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_lrc_next_to_the_audio_file(self):
+        self.assertIsNone(local.find(self.query(self.url)))
+        self.write("01 canção.lrc", "\ufeff[00:01.00]olá")
+        self.assertEqual(local.find(self.query(self.url)), "[00:01.00]olá")  # BOM dropped
+
+    def test_upper_case_extension_and_unsynced(self):
+        self.write("01 canção.LRC", "just text, no times")
+        self.assertIsNone(local.find(self.query(self.url)))
+        self.write("01 canção.LRC", "[00:02.00]x")
+        self.assertEqual(local.find(self.query(self.url)), "[00:02.00]x")
+
+    def test_only_file_urls(self):
+        self.write("01 canção.lrc", "[00:01.00]x")
+        for url in ("", "https://example.com/01%20can%C3%A7%C3%A3o.mp3", None):
+            self.assertIsNone(local.find(self.query(url)))
+
+    def test_local_wins_over_cache_and_is_not_cached(self):
+        self.write("01 canção.lrc", "[00:01.00]local")
+        with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": self.dir}), \
+             mock.patch.object(lyrics, "PROVIDERS", ()):
+            self.assertEqual(lyrics.fetch_lyrics("A", "S", 100, self.url), "[00:01.00]local")
+            self.assertFalse(os.path.exists(lyrics.cache_path("A", "S")))
 
 
 if __name__ == "__main__":

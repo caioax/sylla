@@ -2,8 +2,9 @@
 sylla - shows the lyrics of the song that is playing, word by word,
 in big pixel letters inside the terminal.
 
-Needs: playerctl (to read the player via MPRIS) and internet. Lyrics come from
-NetEase Cloud Music (real per-word timing) or, as a fallback, lrclib.net (per line).
+Needs: playerctl (to read the player via MPRIS). Lyrics come from a .lrc file
+next to the audio file, NetEase Cloud Music (real per-word timing) or, as a
+fallback, lrclib.net (per line).
 Usage:  sylla [--player firefox] [--offset 0.3] [--no-line] [--size 4] [--debug]
 Keys:   +/- or arrows shift the lyrics live, 0 resets the shift, q quits
 Quit:   Ctrl+C
@@ -16,7 +17,7 @@ import shutil
 import sys
 import time
 
-from . import __version__
+from . import __version__, config
 from .clock import SongClock
 from .lrc import current_word
 from .lyrics import LyricsLoader
@@ -33,17 +34,20 @@ def parse_args(argv=None):
         prog="sylla",
         epilog="keys: + / -  or  arrows  shift the lyrics 0.1s (Up/Down 0.5s), "
                "0 resets, q quits")
+    # defaults are None so the config file can fill them (see config.py)
     ap.add_argument("--player", help="player name prefix (e.g. firefox, spotify)")
-    ap.add_argument("--offset", type=float, default=0.0,
+    ap.add_argument("--offset", type=float,
                     help="seconds to shift the lyrics (positive = earlier)")
-    ap.add_argument("--no-line", action="store_true",
+    ap.add_argument("--no-line", dest="line", action="store_false", default=None,
                     help="do not show the whole line under the big word")
-    ap.add_argument("--letters", type=int, default=14,
+    ap.add_argument("--letters", type=int,
                     help="letter size is chosen so a word with this many letters fits (default 14)")
     ap.add_argument("--size", type=int, choices=range(1, 13), metavar="1-12",
                     help="force a fixed letter size")
-    ap.add_argument("--wide", type=float, default=1.5,
+    ap.add_argument("--wide", type=float,
                     help="letter shape: higher = wider, lower = taller (default 1.5)")
+    ap.add_argument("--config", metavar="FILE",
+                    help=f"settings and colors file (default {config.config_path()})")
     ap.add_argument("--debug", action="store_true", help="show what the player is reporting")
     ap.add_argument("--list-players", action="store_true",
                     help="print the players playerctl sees and exit")
@@ -81,8 +85,8 @@ class Follower:
 
         self.clock.update(p["position"], p["status"] == "Playing")
         pos = self.clock.now()
-        state, words = (self.loader.get(self.song, p["length"]) if self.song
-                        else ("loading", None))
+        state, words = (self.loader.get(self.song, p["length"], p.get("url", ""))
+                        if self.song else ("loading", None))
 
         if state == "loading":
             big, status = "...", f'searching lyrics: {p["artist"]} - {p["title"]}'
@@ -140,6 +144,12 @@ PLAYERCTL_MISSING = ("sylla: playerctl not found. Install it with your package m
 
 def main(argv=None):
     args = parse_args(argv)
+    path = args.config or config.config_path()
+    try:
+        config.resolve(args, *config.load(path))
+    except config.ConfigError as e:
+        print(f"sylla: {path}: {e}", file=sys.stderr)
+        return 2
     if not shutil.which("playerctl"):
         print(PLAYERCTL_MISSING, file=sys.stderr)
         return 1

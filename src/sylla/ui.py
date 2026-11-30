@@ -31,13 +31,29 @@ def line_view(tokens, idx, width):
     return segs, sum(text_width(t) for t, _ in segs)
 
 
-STYLE = {True: "\x1b[0;1;7m", False: "\x1b[0;2m"}  # current word / rest of the line
+def sgr(*params):
+    """An SGR escape from parameter strings, skipping empty ones."""
+    return "\x1b[" + ";".join(p for p in params if p) + "m"
+
+
+def styles(args):
+    """Escape codes for each part of the screen, with the configured colors."""
+    c = getattr(args, "colors", None) or {}
+    return {
+        "word": sgr("1", c.get("word")),
+        "current": sgr("0;1;7", c.get("current")),  # the current word in the line
+        "line": sgr("0;2", c.get("line")),          # the rest of the line
+        "status": sgr("2", c.get("status")),
+    }
+
+
 MARGIN = 2  # empty rows between the line and the bottom of the screen
 
 
 def compose(big_text, tokens, idx, status, args, cols, rows):
     """The frame as one string per terminal row."""
-    show_line = not args.no_line
+    show_line = args.line
+    style = styles(args)
     reserved = (1 if status else 0) + ((2 + MARGIN) if show_line else 0)
     usable = max(1, rows - reserved)
     sizes = make_sizes(args.wide)
@@ -54,14 +70,14 @@ def compose(big_text, tokens, idx, status, args, cols, rows):
 
     screen = [""] * rows
     for i, line in enumerate(art[:usable]):
-        screen[top + i] = " " * left + f"\x1b[1m{line}\x1b[0m"
+        screen[top + i] = " " * left + f"{style['word']}{line}\x1b[0m"
     line_row = usable + 1
     if show_line and line_row < rows:
         segs, w = line_view(tokens, idx, cols - 4)
         screen[line_row] = " " * max(0, (cols - w) // 2) + "".join(
-            STYLE[hl] + t for t, hl in segs) + "\x1b[0m"
+            style["current" if hl else "line"] + t for t, hl in segs) + "\x1b[0m"
     if status:
-        screen[rows - 1] = f"\x1b[2m{cut(status, cols - 1)}\x1b[0m"
+        screen[rows - 1] = f"{style['status']}{cut(status, cols - 1)}\x1b[0m"
     return screen
 
 
