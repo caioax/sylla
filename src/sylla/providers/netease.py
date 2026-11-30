@@ -6,6 +6,7 @@ import urllib.parse
 
 from ..net import get_json
 
+NAME = "netease"
 API = "https://music.163.com/api"
 VERSION_WORDS = re.compile(r"remix|live|version|acoustic|instrumental|karaoke|cover|"
                            r"sped up|slowed|mix\b|edit\b", re.I)
@@ -80,3 +81,12 @@ def lyrics(artist, track, length):
     d = get_json(f"{API}/song/lyric/v1?id={song['id']}&lv=-1&kv=-1&tv=-1&yv=-1") or {}
     yrc = (d.get("yrc") or {}).get("lyric")
     return yrc_to_lrc(yrc) if yrc else None
+
+
+def find(query):
+    """Tries each (artist, track) guess; only per-word lyrics count."""
+    for artist, track in query.pairs:
+        lrc = lyrics(artist, track, query.length)
+        if lrc:
+            return lrc
+    return None

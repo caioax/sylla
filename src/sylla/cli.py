@@ -13,8 +13,10 @@ song) -> lyrics.py (words with times) -> lrc.current_word -> ui.py (draw).
 """
 import argparse
 import shutil
+import sys
 import time
 
+from . import __version__
 from .clock import SongClock
 from .lrc import current_word
 from .lyrics import LyricsLoader
@@ -43,15 +45,19 @@ def parse_args(argv=None):
     ap.add_argument("--wide", type=float, default=1.5,
                     help="letter shape: higher = wider, lower = taller (default 1.5)")
     ap.add_argument("--debug", action="store_true", help="show what the player is reporting")
+    ap.add_argument("--list-players", action="store_true",
+                    help="print the players playerctl sees and exit")
+    ap.add_argument("--version", action="version", version=f"sylla {__version__}")
     return ap.parse_args(argv)
 
 
 class Follower:
     """Follows one player and works out what to show for it."""
 
-    def __init__(self, loader=None, clock=None):
+    def __init__(self, loader=None, clock=None, wanted=None):
         self.loader = loader or LyricsLoader()
         self.clock = clock or SongClock()
+        self.wanted = wanted   # --player prefix, if any
         self.following = None  # instance name of the player we follow
         self.song = None       # (artist, title) whose lyrics are on screen
         self.seen_song, self.seen_since = None, 0.0
@@ -60,7 +66,9 @@ class Follower:
         """Returns (big_word, line_tokens, index_in_line, status) for player `p`."""
         big, tokens, idx, status = "", (), -1, None
         if not p:
-            return big, tokens, idx, "no player found (playerctl)"
+            if self.wanted:
+                return big, tokens, idx, f"no player matching {self.wanted!r} (see --list-players)"
+            return big, tokens, idx, "waiting for a player (nothing is playing via MPRIS)"
         self.following = p["instance"]
         key = (p["artist"], p["title"])
         # YouTube changes the title for a moment (ads, loading the next video):
@@ -80,6 +88,8 @@ class Follower:
             big, status = "...", f'searching lyrics: {p["artist"]} - {p["title"]}'
         elif state == "missing":
             status = f'no synced lyrics: {p["artist"]} - {p["title"]}'
+        elif state == "offline":
+            status = "can't reach the lyrics servers, trying again soon"
         elif pos is None:
             status = "player is not reporting the position"
         else:
@@ -115,9 +125,28 @@ def handle_keys(typed, offset):
     return offset, changed, "q" in typed.lower()
 
 
+def list_and_exit(players):
+    if not players:
+        print("no players found (is something playing?)")
+    for p in players:
+        song = " - ".join(x for x in (p["artist"], p["title"]) if x)
+        print(f'{p["instance"]}\t{p["status"]}\t{song}')
+    return 0
+
+
+PLAYERCTL_MISSING = ("sylla: playerctl not found. Install it with your package manager "
+                     "(e.g. pacman -S playerctl, apt install playerctl, dnf install playerctl).")
+
+
 def main(argv=None):
     args = parse_args(argv)
-    follower, screen, keys = Follower(), Screen(), Keys()
+    if not shutil.which("playerctl"):
+        print(PLAYERCTL_MISSING, file=sys.stderr)
+        return 1
+    if args.list_players:
+        return list_and_exit(list_players())
+
+    follower, screen, keys = Follower(wanted=args.player), Screen(), Keys()
     offset, offset_shown, last = args.offset, 0.0, None
 
     screen.open()
@@ -143,3 +172,4 @@ def main(argv=None):
     finally:
         keys.restore()
         screen.close()
+    return 0

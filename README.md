@@ -25,16 +25,18 @@ PYTHONPATH=src python3 -m sylla
 ```
 
 Options: `--player firefox`, `--offset 0.3`, `--no-line`, `--size 1-12`, `--debug` (see `--help`).
+`--list-players` shows the players sylla can follow (and the names to use with `--player`).
 
 Keys: `+`/`-` or the arrows shift the lyrics live, `0` resets the shift, `q` quits.
 
 ## Where the lyrics come from
 
 1. **NetEase Cloud Music**: per-word timing for many songs. This is an unofficial API: it may
-   change, break or be blocked in some regions, and then sylla falls back to the next source.
+   change, break or be blocked in some regions; when it fails, sylla quietly moves on to the next source.
 2. **[LRCLIB](https://lrclib.net)**: per-line timing.
 
-Found lyrics are cached in `~/.cache/sylla`.
+Found lyrics are cached in `$XDG_CACHE_HOME/sylla` (usually `~/.cache/sylla`). Songs without
+lyrics are not cached: sylla searches again two minutes later.
 
 ## Development
 

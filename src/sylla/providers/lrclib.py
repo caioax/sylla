@@ -3,11 +3,13 @@ import urllib.parse
 
 from ..net import get_json
 
+NAME = "lrclib"
 API = "https://lrclib.net/api"
 
 
 def search(params):
-    return get_json(f"{API}/search?" + urllib.parse.urlencode(params)) or []
+    res = get_json(f"{API}/search?" + urllib.parse.urlencode(params))
+    return res if isinstance(res, list) else []
 
 
 def pick_best(results, length):
@@ -27,3 +29,12 @@ def lyrics(attempts, length):
         if lrc:
             return lrc
     return None
+
+
+def find(query):
+    """Exact artist/track first, then free text searches."""
+    attempts = [{"track_name": t, "artist_name": a} for a, t in query.pairs]
+    attempts.append({"q": query.clean_title})
+    if query.clean_artist:
+        attempts.append({"q": f"{query.clean_artist} {query.clean_title}"})
+    return lyrics(attempts, query.length)

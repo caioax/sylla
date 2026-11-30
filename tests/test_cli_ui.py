@@ -3,7 +3,7 @@ import types
 import unittest
 from unittest import mock
 
-from sylla import cli, ui
+from sylla import __version__, cli, ui
 from sylla.lrc import build_words, parse_lrc
 
 WORDS = build_words(parse_lrc("[00:10.00]<00:10.00>hello <00:11.00>world"))
@@ -33,7 +33,10 @@ class FollowerTest(unittest.TestCase):
 
     def test_no_player(self):
         f = cli.Follower(loader=FakeLoader())
-        self.assertEqual(f.step(None, 0), ("", (), -1, "no player found (playerctl)"))
+        self.assertEqual(f.step(None, 0)[:3], ("", (), -1))
+        self.assertIn("waiting for a player", f.step(None, 0)[3])
+        f = cli.Follower(loader=FakeLoader(), wanted="firefox")
+        self.assertIn("no player matching 'firefox'", f.step(None, 0)[3])
 
     def test_new_title_waits_to_settle_then_shows_the_word(self):
         loader = FakeLoader()
@@ -66,6 +69,12 @@ class FollowerTest(unittest.TestCase):
         self.assertEqual(f.step(player(), 0)[3], "no synced lyrics: Artist - Song")
         self.assertIn("reported 10.5s", f.step(player(), 0, debug=True)[3])
 
+    def test_offline(self):
+        f = cli.Follower(loader=FakeLoader(state="offline"))
+        f.step(player(), 0)
+        self.t += cli.SETTLE + 0.1
+        self.assertIn("can't reach the lyrics servers", f.step(player(), 0)[3])
+
 
 class KeysTest(unittest.TestCase):
     def test_handle_keys(self):
@@ -82,6 +91,35 @@ class KeysTest(unittest.TestCase):
         self.assertEqual((args.player, args.offset, args.size), ("firefox", 0.3, 4))
         with self.assertRaises(SystemExit), mock.patch("sys.stderr", io.StringIO()):
             cli.parse_args(["--size", "13"])
+
+
+class MainTest(unittest.TestCase):
+    def run_main(self, argv, which="/usr/bin/playerctl", players=()):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch("sylla.cli.shutil.which", return_value=which), \
+             mock.patch("sylla.cli.list_players", return_value=list(players)), \
+             mock.patch("sylla.cli.Follower", side_effect=AssertionError("loop started")), \
+             mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
+            try:
+                code = cli.main(argv)
+            except SystemExit as e:
+                code = e.code
+        return code, out.getvalue(), err.getvalue()
+
+    def test_version(self):
+        code, out, _ = self.run_main(["--version"])
+        self.assertEqual((code, out.strip()), (0, f"sylla {__version__}"))
+
+    def test_missing_playerctl(self):
+        code, out, err = self.run_main([], which=None)
+        self.assertEqual(code, 1)
+        self.assertIn("playerctl not found", err)
+        self.assertEqual(out, "")  # never switched to the alternate screen
+
+    def test_list_players(self):
+        code, out, _ = self.run_main(["--list-players"], players=[player()])
+        self.assertEqual((code, out), (0, "spotify\tPlaying\tArtist - Song\n"))
+        self.assertIn("no players found", self.run_main(["--list-players"])[1])
 
 
 ARGS = types.SimpleNamespace(no_line=False, wide=1.5, letters=14, size=None)
