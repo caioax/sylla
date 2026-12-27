@@ -23,17 +23,19 @@ def parse_lrc(lrc):
 
 
 VOWELS = re.compile(r"[aeiouy]+", re.I)
+CYR_VOWELS = re.compile(r"[аеёиоуыэюя]", re.I)  # in Russian each vowel is a syllable
 
 
 def syllables(word):
-    """Rough syllable count: vowel groups for Latin text, one per character
-    for CJK (each kana/kanji is roughly one sung beat)."""
+    """Rough syllable count: vowel groups for Latin text, one per vowel for
+    Cyrillic, one per character for CJK (each kana/kanji is roughly one sung beat)."""
     wide = sum(1 for c in word if is_wide(c))
     if wide:
         return wide
+    word = word.replace("й", "").replace("Й", "")  # a consonant: don't let NFKD turn it into "и"
     plain = unicodedata.normalize("NFKD", word)
     plain = "".join(c for c in plain if not unicodedata.combining(c))
-    return max(1, len(VOWELS.findall(plain)))
+    return max(1, len(VOWELS.findall(plain)) + len(CYR_VOWELS.findall(plain)))
 
 
 def split_tokens(text):

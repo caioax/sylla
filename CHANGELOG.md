@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Russian (Cyrillic) letters in the big font, including Ё and Й, and syllable counting for
+  Cyrillic words so the line timing follows the singing.
+
 ## 0.1.0 - 2026-11-30
 
 First release.
