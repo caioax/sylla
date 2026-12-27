@@ -16,6 +16,10 @@ class SyllablesTest(unittest.TestCase):
         self.assertEqual(syllables("rhythm"), 1)  # "y" counts as a vowel
         self.assertEqual(syllables("hmm"), 1)     # never zero
         self.assertEqual(syllables("日本語"), 3)
+        self.assertEqual(syllables("судно"), 2)    # Cyrillic: one per vowel
+        self.assertEqual(syllables("молчат"), 2)
+        self.assertEqual(syllables("йод"), 1)      # "й" is a consonant
+        self.assertEqual(syllables("ёлка"), 2)
 
     def test_cjk_runs_become_chunks(self):
         self.assertEqual(split_tokens("hello world"), ["hello", "world"])
